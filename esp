@@ -1,0 +1,96 @@
+-- Script Roblox côté client pour highlighter tous les joueurs et afficher un TextLabel avec nom, vie et distance
+-- Placez ce script dans StarterPlayerScripts (côté client)
+-- Appuyez sur 'P' pour activer/désactiver (toggle) la fonctionnalité
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+local isActive = true  -- Variable pour activer/désactiver (démarre activé)
+
+-- Fonction pour activer/désactiver (toggle)
+local function toggleActive()
+    isActive = not isActive
+    if not isActive then
+        -- Désactiver : supprimer les Highlights et BillboardGui de tous les joueurs
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player.Character then
+                local highlight = player.Character:FindFirstChild("Highlight")
+                if highlight then
+                    highlight:Destroy()
+                end
+                local billboard = player.Character:FindFirstChild("PlayerInfoBillboard")
+                if billboard then
+                    billboard:Destroy()
+                end
+            end
+        end
+    end
+end
+
+-- Écouter les pressions de touches
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if not gameProcessed and input.KeyCode == Enum.KeyCode.P then
+        toggleActive()
+    end
+end)
+
+while true do
+    if isActive then
+        -- Boucle à travers tous les joueurs sauf le joueur local
+        for _, player in ipairs(Players:GetPlayers()) do
+            if player ~= LocalPlayer and player.Character then
+                local character = player.Character
+                local humanoid = character:FindFirstChild("Humanoid")
+                local rootPart = character:FindFirstChild("HumanoidRootPart")
+                
+                if humanoid and rootPart then
+                    -- Vérifie si un Highlight existe déjà sur le personnage
+                    local existingHighlight = character:FindFirstChild("Highlight")
+                    if not existingHighlight then
+                        -- Crée un nouveau Highlight et l'attache au personnage
+                        local highlight = Instance.new("Highlight")
+                        highlight.Parent = character
+                        -- Personnalisation optionnelle :
+                        -- highlight.FillColor = Color3.new(1, 0, 0)  -- Rouge
+                        -- highlight.OutlineColor = Color3.new(0, 1, 0)  -- Vert
+                    end
+                    
+                    -- Vérifie si un BillboardGui existe déjà
+                    local existingBillboard = character:FindFirstChild("PlayerInfoBillboard")
+                    if not existingBillboard then
+                        -- Crée un BillboardGui et un TextLabel
+                        local billboard = Instance.new("BillboardGui")
+                        billboard.Name = "PlayerInfoBillboard"
+                        billboard.Adornee = rootPart  -- Attache au HumanoidRootPart
+                        billboard.Size = UDim2.new(0, 200, 0, 50)  -- Taille du GUI
+                        billboard.StudsOffset = Vector3.new(0, 3, 0)  -- Position au-dessus du joueur
+                        billboard.Parent = character
+                        
+                        local textLabel = Instance.new("TextLabel")
+                        textLabel.Size = UDim2.new(1, 0, 1, 0)
+                        textLabel.BackgroundTransparency = 1
+                        textLabel.TextColor3 = Color3.new(1, 1, 1)  -- Blanc
+                        textLabel.TextStrokeTransparency = 0  -- Contour noir
+                        textLabel.TextScaled = true
+                        textLabel.Parent = billboard
+                    end
+                    
+                    -- Met à jour le TextLabel avec les infos
+                    local billboard = character:FindFirstChild("PlayerInfoBillboard")
+                    if billboard then
+                        local textLabel = billboard:FindFirstChild("TextLabel")
+                        if textLabel then
+                            local localRootPart = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                            local distance = localRootPart and (localRootPart.Position - rootPart.Position).Magnitude or 0
+                            textLabel.Text = string.format("Nom: %s\nVie: %.0f\nDistance: %.1f studs", player.Name, humanoid.Health, distance)
+                        end
+                    end
+                end
+            end
+        end
+    end
+    
+    -- Attend 1 seconde avant de rafraîchir
+    wait(1)
+end
